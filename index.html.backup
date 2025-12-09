@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookshelf</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Allura&display=swap');
+        
+        :root {
+            --text-primary: #f5f5f5;
+            --text-secondary: #d4d4d4;
+            --card-bg: rgba(20, 20, 30, 0.85);
+            --accent-gold: #d4af37;
+            --hover-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            position: relative;
+            overflow-x: hidden;
+            color: var(--text-primary);
+        }
+        
+        /* Background Image Container - UPDATED: Removed dark overlay */
+        .bg-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background-color: #1a1a2e;
+        }
+        
+        .bg-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('bg.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            opacity: 1; /* UPDATED: Changed from 0.3 to 1 for full visibility */
+        }
+        
+        /* REMOVED: The ::after overlay that was creating the dark transparent effect */
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 40px 80px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 80px;
+            padding: 60px 0 40px;
+        }
+        
+        /* UPDATED: Liquid glass design for title */
+        h1 {
+            font-family: 'Allura', cursive;
+            font-size: 120px;
+            font-weight: 400;
+            margin: 0;
+            letter-spacing: 0.02em;
+            position: relative;
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.1) 0%, 
+                rgba(255, 255, 255, 0.05) 100%
+            );
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            padding: 30px 60px;
+            display: inline-block;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                0 0 80px rgba(212, 175, 55, 0.3);
+            color: rgba(255, 255, 255, 0.9);
+            text-shadow: 
+                0 0 20px rgba(212, 175, 55, 0.5),
+                2px 2px 4px rgba(0, 0, 0, 0.5);
+            animation: glassFloat 4s ease-in-out infinite;
+        }
+        
+        h1::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, 
+                rgba(212, 175, 55, 0.2) 0%, 
+                transparent 50%, 
+                rgba(255, 215, 0, 0.1) 100%
+            );
+            border-radius: 30px;
+            pointer-events: none;
+        }
+        
+        @keyframes glassFloat {
+            0%, 100% { 
+                transform: translateY(0) scale(1);
+                box-shadow: 
+                    0 8px 32px rgba(0, 0, 0, 0.3),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                    0 0 80px rgba(212, 175, 55, 0.3);
+            }
+            50% { 
+                transform: translateY(-10px) scale(1.02);
+                box-shadow: 
+                    0 12px 40px rgba(0, 0, 0, 0.4),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+                    0 0 100px rgba(212, 175, 55, 0.5);
+            }
+        }
+        
+        .book-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 35px;
+        }
+        
+        .book-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-radius: 16px;
+            padding: 0;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        
+        .book-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .book-cover {
+            width: 100%;
+            height: 320px;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .book-cover canvas,
+        .book-cover iframe {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .book-cover-placeholder {
+            font-size: 100px;
+            opacity: 0.2;
+            pointer-events: none;
+        }
+        
+        .book-cover::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(180deg, 
+                transparent 0%, 
+                rgba(0,0,0,0.3) 100%
+            );
+            z-index: 1;
+        }
+        
+        .book-info {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px) saturate(180%);
+            -webkit-backdrop-filter: blur(15px) saturate(180%);
+        }
+        
+        .book-title {
+            font-family: 'Allura', cursive;
+            font-size: 28px;
+            font-weight: 400;
+            margin: 0 0 12px 0;
+            line-height: 1.3;
+            color: rgba(255, 255, 255, 0.95);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 75px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .book-meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .book-size {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 80px 40px;
+            color: var(--text-secondary);
+            font-size: 18px;
+            grid-column: 1 / -1;
+        }
+        
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top: 3px solid var(--accent-gold);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            text-align: center;
+            padding: 40px;
+            color: #e74c3c;
+            background: rgba(231, 76, 60, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            grid-column: 1 / -1;
+        }
+        
+        /* PDF Reader Styles */
+        .reader-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1000;
+            flex-direction: column;
+        }
+        
+        /* Reader background - same as main background */
+        .reader-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            opacity: 1;
+            z-index: -1;
+        }
+        
+        .reader-container.active {
+            display: flex;
+        }
+        
+        .reader-header {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .reader-title {
+            font-family: 'Allura', cursive;
+            font-size: 36px;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.95);
+            flex: 1;
+            margin: 0 20px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+        
+        .back-button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px) saturate(180%);
+            -webkit-backdrop-filter: blur(15px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .back-button:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .reader-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .control-button {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px) saturate(180%);
+            -webkit-backdrop-filter: blur(15px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .control-button:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .page-info {
+            color: var(--text-secondary);
+            font-size: 14px;
+            padding: 0 15px;
+        }
+        
+        .reader-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            padding: 40px;
+        }
+        
+        .pdf-canvas-container {
+            background: white;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+        }
+        
+        #pdf-canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 72px;
+                padding: 20px 40px;
+            }
+            .container {
+                padding: 30px 20px 60px;
+            }
+            .book-grid {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                gap: 25px;
+            }
+            header {
+                margin-bottom: 50px;
+                padding: 40px 0 30px;
+            }
+            .reader-header {
+                padding: 15px 20px;
+                flex-wrap: wrap;
+            }
+            .reader-title {
+                font-size: 18px;
+                margin: 10px 0;
+                order: 3;
+                flex-basis: 100%;
+            }
+            .reader-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-container"></div>
+
+<!-- Bookshelf View -->
+<div class="container" id="bookshelf-view">
+    <header>
+        <h1>My Bookshelf</h1>
+    </header>
+    <div id="grid" class="book-grid">
+        <div class="loading">
+            <div class="spinner"></div>
+            Loading your collection...
+        </div>
+    </div>
+</div>
+
+<!-- PDF Reader View -->
+<div class="reader-container" id="reader-view">
+    <div class="reader-header">
+        <button class="back-button" onclick="closeReader()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            Back to Bookshelf
+        </button>
+        <h2 class="reader-title" id="reader-book-title"></h2>
+        <div class="reader-controls">
+            <button class="control-button" onclick="previousPage()">Previous</button>
+            <span class="page-info" id="page-info">Page 1 of 1</span>
+            <button class="control-button" onclick="nextPage()">Next</button>
+        </div>
+    </div>
+    <div class="reader-content">
+        <div class="pdf-canvas-container">
+            <canvas id="pdf-canvas"></canvas>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+    const API_URL = 'https://o90w8bpqgd.execute-api.us-east-1.amazonaws.com';
+    
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    
+    let currentPdf = null;
+    let currentPage = 1;
+    let totalPages = 0;
+    let currentScale = 1.5;
+    
+    async function renderPDFCover(pdfUrl, canvas) {
+        try {
+            const loadingTask = pdfjsLib.getDocument(pdfUrl);
+            const pdf = await loadingTask.promise;
+            const page = await pdf.getPage(1);
+            
+            const viewport = page.getViewport({ scale: 1 });
+            const scale = canvas.width / viewport.width;
+            const scaledViewport = page.getViewport({ scale: scale });
+            
+            canvas.height = scaledViewport.height;
+            const context = canvas.getContext('2d');
+            
+            await page.render({
+                canvasContext: context,
+                viewport: scaledViewport
+            }).promise;
+            
+            return true;
+        } catch (error) {
+            console.error('Error rendering PDF cover:', error);
+            return false;
+        }
+    }
+    
+    async function loadBooks() {
+        try {
+            const response = await fetch(`${API_URL}?list-type=2&prefix=books/`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const books = await response.json();
+            
+            const grid = document.getElementById('grid');
+            grid.innerHTML = '';
+            
+            if (books.length === 0) {
+                grid.innerHTML = '<div class="loading">No books found in your collection</div>';
+                return;
+            }
+            
+            for (const book of books) {
+                const card = document.createElement('div');
+                card.className = 'book-card';
+                
+                const sizeMB = (book.size_bytes / (1024 * 1024)).toFixed(1);
+                
+                const dateObj = new Date(book.last_modified);
+                const dateStr = dateObj.toLocaleDateString('en-US', { 
+                    month: 'short', 
+                    year: 'numeric' 
+                });
+                
+                card.innerHTML = `
+                    <div class="book-cover">
+                        <canvas id="cover-${book.key.replace(/[^a-zA-Z0-9]/g, '_')}" width="300"></canvas>
+                        <div class="book-cover-placeholder">📖</div>
+                    </div>
+                    <div class="book-info">
+                        <h3 class="book-title">${book.name}</h3>
+                        <div class="book-meta">
+                            <span class="book-size">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                </svg>
+                                ${sizeMB} MB
+                            </span>
+                            <span class="book-date">${dateStr}</span>
+                        </div>
+                    </div>
+                `;
+                
+                card.onclick = () => openReader(book.key, book.name);
+                grid.appendChild(card);
+                
+                try {
+                    const urlResponse = await fetch(`${API_URL}/${book.key}`);
+                    const urlData = await urlResponse.json();
+                    if (urlData.url) {
+                        const canvas = card.querySelector('canvas');
+                        const placeholder = card.querySelector('.book-cover-placeholder');
+                        const success = await renderPDFCover(urlData.url, canvas);
+                        if (success && placeholder) {
+                            placeholder.style.display = 'none';
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading cover for', book.name, error);
+                }
+            }
+        } catch (error) {
+            console.error('Error loading books:', error);
+            document.getElementById('grid').innerHTML = `
+                <div class="error">
+                    <strong>Failed to load collection</strong><br>
+                    ${error.message}<br>
+                    <small>Check browser console (F12) for details</small>
+                </div>
+            `;
+        }
+    }
+    
+    async function openReader(key, name) {
+        try {
+            const response = await fetch(`${API_URL}/${key}`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const data = await response.json();
+            
+            if (!data.url) {
+                throw new Error('No URL returned from API');
+            }
+            
+            // Load PDF in reader
+            document.getElementById('reader-book-title').textContent = name;
+            document.getElementById('bookshelf-view').style.display = 'none';
+            document.getElementById('reader-view').classList.add('active');
+            
+            const loadingTask = pdfjsLib.getDocument(data.url);
+            currentPdf = await loadingTask.promise;
+            totalPages = currentPdf.numPages;
+            currentPage = 1;
+            
+            await renderPage(currentPage);
+            
+        } catch (error) {
+            console.error('Error opening book:', error);
+            alert("Could not open book: " + error.message);
+        }
+    }
+    
+    async function renderPage(pageNum) {
+        const page = await currentPdf.getPage(pageNum);
+        const canvas = document.getElementById('pdf-canvas');
+        const context = canvas.getContext('2d');
+        
+        const viewport = page.getViewport({ scale: currentScale });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        
+        // Clear canvas
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        
+        await page.render({
+            canvasContext: context,
+            viewport: viewport
+        }).promise;
+        
+        document.getElementById('page-info').textContent = `Page ${pageNum} of ${totalPages}`;
+        
+        // Scroll to top of canvas container
+        document.querySelector('.reader-content').scrollTop = 0;
+    }
+    
+    function closeReader() {
+        document.getElementById('reader-view').classList.remove('active');
+        document.getElementById('bookshelf-view').style.display = 'block';
+        currentPdf = null;
+        currentPage = 1;
+        totalPages = 0;
+    }
+    
+    async function previousPage() {
+        if (currentPage > 1) {
+            currentPage--;
+            await renderPage(currentPage);
+        }
+    }
+    
+    async function nextPage() {
+        if (currentPage < totalPages) {
+            currentPage++;
+            await renderPage(currentPage);
+        }
+    }
+    
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+        if (document.getElementById('reader-view').classList.contains('active')) {
+            if (e.key === 'ArrowLeft') previousPage();
+            if (e.key === 'ArrowRight') nextPage();
+            if (e.key === 'Escape') closeReader();
+        }
+    });
+    
+    loadBooks();
+</script>
+</body>
+</html>

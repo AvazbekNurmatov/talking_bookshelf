@@ -1,0 +1,9 @@
+langchain
+langchain-community
+langchain-mongodb
+langchain-openai
+langchain-text-splitters
+openai
+pypdf
+pymongo
+python-dotenv
